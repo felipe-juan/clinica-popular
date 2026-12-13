@@ -1,0 +1,103 @@
+CLINICA POPULAR - SISTEMA DE GERENCIAMENTO DE FILA DE ATENDIMENTO
+IFBA - Bacharelado em Sistemas de Informacao - Estruturas de Dados (2026.2)
+Unidade 2: Implementacao da Aplicacao
+
+Integrantes: Felipe Juan Dias Goncalves, Vanderson dos Santos Gomes,
+             Debora de Jesus Lima, Vinicius Silva Passos
+
+
+1. COMO EXECUTAR
+----------------
+Requisito: Java 8 ou superior (JRE/JDK).
+
+  java -jar ClinicaPopular.jar
+
+(em muitos sistemas tambem funciona dar dois cliques no arquivo ClinicaPopular.jar)
+
+Para recompilar o codigo-fonte e gerar o JAR novamente (exige JDK):
+  Linux/macOS: sh compilar.sh
+  Windows:     compilar.bat
+
+Para rodar os testes automatizados das regras de negocio:
+  Linux/macOS: sh testar.sh
+  Windows:     testar.bat
+
+
+2. CONTEUDO DO .ZIP
+-------------------
+  ClinicaPopular.jar   executavel (a.2)
+  src/                 codigo-fonte (a.1)
+  testes/              TesteRegras.java - 37 verificacoes das regras de negocio (a.3)
+  compilar.* testar.*  scripts de apoio (a.3)
+  demo.sh / demo.bat   abre o programa em MODO DEMONSTRACAO (ver item 6)
+  LEIAME.txt           este arquivo
+
+
+3. ARQUITETURA EM CAMADAS (a)
+-----------------------------
+CAMADA DE DADOS - pacote clinicapopular.dados
+  Paciente               entidade (id, nome, CPF, idade, telefone)
+  Senha                  ficha de atendimento (numero, paciente, prioridade, chegada, status)
+  Prioridade             enum: URGENTE, PRIORITARIO, NORMAL
+  FilaPrioridade         fila de prioridade (ArrayList com insercao ordenada: prioridade e, no empate, ordem de chegada)
+  HistoricoAtendimentos  pilha LIFO (Stack) dos atendimentos finalizados
+
+REGRAS DE NEGOCIO - pacote clinicapopular.negocio
+  Clinica                classe controladora; guarda o ArrayList<Paciente>, a fila, o historico e o atendimento atual
+  Validador              CPF (11 digitos e digitos verificadores), formatacao de CPF e telefone
+  RegraNegocioException  erro de regra, exibido ao usuario na tela
+  DadosExemplo           carga opcional de 4 pacientes e 3 senhas para demonstracao
+
+INTERFACE COM O USUARIO (TELAS) - pacote clinicapopular.ui (Java Swing)
+  As 13 telas do projeto no Figma, com os mesmos codigos do diagrama de navegacao:
+  00 TelaPerfil | REC-01 TelaMenuRecepcao | REC-02 TelaCadastroPaciente | REC-03 TelaBuscaCpf
+  ENF-01 TelaPainelTriagem | ENF-02 TelaPrioridadeSenha | ENF-03 TelaFilaEspera
+  MED-01 TelaChamarProximo | MED-02 TelaEmAtendimento
+  ADM-01 TelaDashboard | ADM-02 TelaListaPacientes | ADM-03 TelaFilaPrioridade | ADM-04 TelaHistoricoPilha
+  JanelaPrincipal controla a navegacao entre as telas; as demais classes sao componentes visuais reutilizaveis.
+
+Ponto de entrada: clinicapopular.Main
+
+
+4. REGRAS DE NEGOCIO IMPLEMENTADAS
+----------------------------------
+- Nome completo obrigatorio (somente letras); idade entre 0 e 120; telefone com DDD.
+- CPF com 11 digitos e digitos verificadores validos; nao permite CPF repetido.
+  (para desligar a conferencia dos digitos verificadores, mude VALIDAR_DIGITOS_CPF para false em Clinica.java)
+- A senha so e emitida para paciente ja cadastrado e com prioridade escolhida.
+- Um paciente nao pode ter duas senhas ao mesmo tempo (aguardando ou em atendimento).
+- Fila ordenada por prioridade (Urgente > Prioritario > Normal) e, dentro da mesma, por ordem de chegada.
+- O medico so chama o proximo paciente se nao houver atendimento em andamento e se houver fila.
+- Ao finalizar, a senha vai para o historico (pilha), exibido do mais recente ao mais antigo.
+- Os dados ficam apenas em memoria (nao ha gravacao em arquivo): ao fechar o programa, tudo e apagado.
+
+
+5. ROTEIRO RAPIDO DE USO
+------------------------
+1. Tela inicial: clique em "Carregar dados de exemplo" (opcional) ou cadastre pacientes pela Recepcao.
+2. Recepcao: Cadastrar novo paciente (ou Buscar por CPF).
+3. Enfermagem: buscar o paciente pelo CPF, escolher a prioridade e "Emitir senha".
+4. Medico: "Chamar proximo paciente" e depois "Finalizar atendimento".
+5. Administrador: abas Geral, Pacientes, Fila e Historico.
+
+CPFs validos para teste: 529.982.247-25 | 111.444.777-35 | 123.456.789-09 | 234.567.890-92
+                         987.654.321-00 | 345.111.222-10
+(os quatro ultimos ja sao usados pelos dados de exemplo)
+
+
+6. MODO DEMONSTRACAO (para gravar o video)
+------------------------------------------
+O programa pode rodar sozinho, passando por todas as partes do roteiro (Recepcao, Enfermagem,
+Medico e Administrador), com cursor simulado, digitacao automatica, legendas e o codigo-fonte
+real de cada metodo ao lado da tela. Dura cerca de 16 minutos.
+
+  Linux/macOS: sh demo.sh            Windows: duplo clique em demo.bat
+  ou:          java -jar ClinicaPopular.jar --demo
+
+  ESPACO = pausa/continua      ESC = encerra
+  --parte=N     comeca na parte N (1 Felipe, 2 Vanderson, 3 Debora, 4 Vinicius)
+  --so          com --parte, executa apenas aquela parte (para regravar um trecho)
+  --velocidade=X  1 = normal (padrao); 0.8 = um pouco mais devagar; 1.25 = um pouco mais rapido
+
+Para gravar: abra o OBS Studio (ou outro gravador), capture a janela do programa, inicie a
+gravacao e rode o demo. Nao mexa no mouse durante a execucao.
